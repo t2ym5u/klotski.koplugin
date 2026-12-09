@@ -150,7 +150,8 @@ function KlotskiBoardWidget:_paintBlock(bb, gx, gy, i, selected)
     local b = self.board.blocks[i]
     local x, y, w, h = self:_blockRect(gx, gy, b.code, b.a)
     local cell = self.cell
-    local bw = math.max(2, math.floor(cell / 26))
+    -- Display setting: thick grid lines (game_display.lua, loaded by the screen).
+    local bw = require("game_display").lineWidth(math.max(2, math.floor(cell / 26)))
     local radius = math.floor(cell * 0.12)
     if selected then
         -- Thick black rim, then a white ring, so the selection reads on the
@@ -189,9 +190,11 @@ function KlotskiBoardWidget:paintTo(bb, x, y)
 
     bb:paintRect(x, y, self.w, self.h, C_BG)
 
-    -- Squares: thin lines.
-    for k = 1, W - 1 do bb:paintRect(gx + k * cell, gy, 1, gh, C_GRID) end
-    for k = 1, H - 1 do bb:paintRect(gx, gy + k * cell, gw, 1, C_GRID) end
+    -- Squares: thin lines (thicker with the Display setting's thick grid
+    -- lines; the walls are already bold and fill their margin).
+    local thin = require("game_display").lineWidth(1)
+    for k = 1, W - 1 do bb:paintRect(gx + k * cell, gy, thin, gh, C_GRID) end
+    for k = 1, H - 1 do bb:paintRect(gx, gy + k * cell, gw, thin, C_GRID) end
 
     -- Walls, with the exit gap in the bottom wall.
     local wx, wy = gx - wall, gy - wall
