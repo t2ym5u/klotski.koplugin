@@ -21,6 +21,7 @@ local T               = require("ffi/util").template
 
 local ScreenBase   = require("screen_base")
 local DailySeed    = require("daily_seed")
+local PuzzleStats  = require("puzzle_stats")
 local GenProgress  = require("gen_progress")
 local MenuHelper   = require("menu_helper")
 local Board        = lrequire("board")
@@ -135,6 +136,21 @@ function KlotskiScreen:_markSolved()
     self.progress:record(b.band, b.index, b:isOptimalWin())
 end
 
+-- Records (game-common's puzzle_stats.lua): a level won by the player, not
+-- stepped through with the solution nor helped by a hint (even one only
+-- marked). Levels start in _startLevel, not only through onNewGame, so the
+-- level says itself whether it is a Daily Challenge (its date).
+function KlotskiScreen:solveRecord()
+    local b = self.board
+    if not b:isWon() or b:isShowingSolution() then return nil end
+    return {
+        size     = "",
+        level    = b.band == "classic" and "Classics" or b.band,
+        daily    = PuzzleStats.dayOfDate(b.daily) or false,
+        assisted = (b.hint_seen or b:getHintsUsed() > 0) and true or false,
+    }
+end
+
 -- The first level of the band not solved yet (other than the one on the
 -- board), or the one after the current level once they are all solved.
 function KlotskiScreen:_nextUnsolved(band)
@@ -152,6 +168,7 @@ function KlotskiScreen:_startLevel(band, index, daily)
     if not lv then return false end
     self.board:setLevel(lv.str, lv.optimal, band, index, daily, lv.name)
     self.hint_cell = nil
+    self:newPuzzle() -- records: a new level, whichever menu started it
     self:_save()
     return true
 end
